@@ -26,3 +26,16 @@ jobs:
           python app.py &
           sleep 2
           curl -f http://localhost:5000/health
+    
+  sast:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Semgrep (diff-aware)
+        uses: semgrep/semgrep-action@v1
+        with:
+          config: p/ci
