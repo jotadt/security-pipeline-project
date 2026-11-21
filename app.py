@@ -30,7 +30,7 @@ def search():
     cursor = conn.cursor()
     cursor.execute("CREATE TABLE perfumes (name TEXT)")
     cursor.executemany("INSERT INTO perfumes VALUES (?)", [(p["name"],) for p in PERFUMES])
-    cursor.execute(f"SELECT * FROM perfumes WHERE name = '{query}'")  # vulnerável de propósito
+    cursor.execute("SELECT * FROM perfumes WHERE name = ?", (query,))  # corrigido: prepared statement
     results = cursor.fetchall()
     return jsonify({"results": results})
 
