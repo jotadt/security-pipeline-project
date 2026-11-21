@@ -29,6 +29,8 @@ jobs:
     
   sast:
     runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep:1.90.0
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -36,6 +38,4 @@ jobs:
           fetch-depth: 0
 
       - name: Run Semgrep (diff-aware)
-        uses: semgrep/semgrep-action@v1
-        with:
-          config: p/ci
+        run: semgrep ci --config=p/ci
