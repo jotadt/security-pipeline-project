@@ -39,3 +39,20 @@ jobs:
 
       - name: Run Semgrep (diff-aware)
         run: semgrep ci --config=p/ci --config=p/python --config=p/owasp-top-ten
+
+  sca:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install pip-audit
+        run: pip install pip-audit==2.7.3
+
+      - name: Run SCA scan
+        run: pip-audit -r requirements.txt
