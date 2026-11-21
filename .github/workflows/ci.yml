@@ -26,3 +26,16 @@ jobs:
           python app.py &
           sleep 2
           curl -f http://localhost:5000/health
+    
+  sast:
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep:1.90.0
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Semgrep (diff-aware)
+        run: semgrep ci --config=p/ci --config=p/python --config=p/owasp-top-ten

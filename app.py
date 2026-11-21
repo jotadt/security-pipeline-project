@@ -1,4 +1,5 @@
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
+import sqlite3
 
 app = Flask(__name__)
 
@@ -21,6 +22,17 @@ def get_perfume(perfume_id):
     if perfume is None:
         return jsonify({"error": "not found"}), 404
     return jsonify(perfume)
+
+@app.route("/search")
+def search():
+    query = request.args.get("q", "")
+    conn = sqlite3.connect(":memory:")
+    cursor = conn.cursor()
+    cursor.execute("CREATE TABLE perfumes (name TEXT)")
+    cursor.executemany("INSERT INTO perfumes VALUES (?)", [(p["name"],) for p in PERFUMES])
+    cursor.execute("SELECT * FROM perfumes WHERE name = ?", (query,))  # corrigido: prepared statement
+    results = cursor.fetchall()
+    return jsonify({"results": results})
 
 if __name__ == "__main__":
     app.run(debug=False, host="0.0.0.0", port=5000)
