@@ -1,0 +1,156 @@
+{
+  "title": "Secure Pipeline Project — STRIDE Threat Model",
+  "methodology": "STRIDE",
+  "tool_reference": "OWASP Threat Dragon (app.threatdragon.org)",
+  "summary": "Threat model of the CI/CD pipeline itself: from developer push through GitHub Actions, OIDC-federated Azure authentication, container image build/push, and deployment to a publicly reachable Azure Container App.",
+  "elements": [
+    {
+      "id": "developer",
+      "type": "external_entity",
+      "name": "Developer",
+      "description": "Authenticates to GitHub via personal credentials/SSH key; pushes code and opens pull requests."
+    },
+    {
+      "id": "github_repo",
+      "type": "data_store",
+      "name": "GitHub Repository",
+      "description": "Holds application source code and the pipeline definition (ci.yml). Protected by branch protection rules on main."
+    },
+    {
+      "id": "ci_runner",
+      "type": "process",
+      "name": "GitHub Actions Runner (CI)",
+      "description": "Ephemeral runner executing build-and-test, sast, and sca jobs. Triggered on push and pull_request events."
+    },
+    {
+      "id": "deploy_runner",
+      "type": "process",
+      "name": "GitHub Actions Runner (Deploy)",
+      "description": "Runs only on push to main, after build-and-test/sast/sca succeed. Authenticates to Azure via OIDC, builds and pushes the container image, and updates the Azure Container App."
+    },
+    {
+      "id": "entra_id",
+      "type": "data_store",
+      "name": "Microsoft Entra ID",
+      "description": "Holds the App Registration and Federated Credential trust relationship. Issues short-lived access tokens in exchange for validated GitHub OIDC tokens."
+    },
+    {
+      "id": "acr",
+      "type": "data_store",
+      "name": "Azure Container Registry",
+      "description": "Stores built container images, each tagged by commit SHA. Pulled by the Container App via its System-Assigned Managed Identity."
+    },
+    {
+      "id": "container_app",
+      "type": "process",
+      "name": "Azure Container App",
+      "description": "Runs the Flask API behind Gunicorn, exposed publicly via the platform's ingress. Pulls its image from ACR using a Managed Identity (no stored registry credentials)."
+    },
+    {
+      "id": "public_user",
+      "type": "external_entity",
+      "name": "Public User",
+      "description": "Unauthenticated internet client consuming the API's public endpoints."
+    }
+  ],
+  "data_flows": [
+    { "id": 1, "from": "developer", "to": "github_repo", "label": "git push / open pull request" },
+    { "id": 2, "from": "github_repo", "to": "ci_runner", "label": "triggers workflow (push or pull_request event)" },
+    { "id": 3, "from": "ci_runner", "to": "deploy_runner", "label": "proceeds only if all checks pass and event is push to main" },
+    { "id": 4, "from": "deploy_runner", "to": "entra_id", "label": "presents GitHub OIDC token for exchange" },
+    { "id": 5, "from": "entra_id", "to": "deploy_runner", "label": "returns short-lived Azure access token" },
+    { "id": 6, "from": "deploy_runner", "to": "acr", "label": "docker push (image tagged by commit SHA)" },
+    { "id": 7, "from": "acr", "to": "container_app", "label": "image pull via Managed Identity (AcrPull)" },
+    { "id": 8, "from": "container_app", "to": "public_user", "label": "HTTP response (TLS via platform ingress)" }
+  ],
+  "trust_boundaries": [
+    {
+      "id": "TB1",
+      "name": "Developer -> GitHub Repository",
+      "crosses_flows": [1],
+      "threats": [
+        {
+          "stride": "Elevation of Privilege",
+          "description": "Branch protection does not enforce rules against the repository owner by default ('Include administrators' is off unless explicitly enabled).",
+          "status": "gap",
+          "notes": "Identified in practice during Phase 5 when a direct commit to main bypassed the PR requirement."
+        },
+        {
+          "stride": "Tampering",
+          "description": "Direct pushes to main could alter pipeline history.",
+          "status": "mitigated",
+          "mitigation": "Branch protection requires PR + passing checks before merge (Phase 4)."
+        }
+      ]
+    },
+    {
+      "id": "TB2",
+      "name": "GitHub Actions Runner (Deploy) -> Azure (OIDC)",
+      "crosses_flows": [4, 5, 6],
+      "threats": [
+        {
+          "stride": "Spoofing",
+          "description": "An attacker forging an OIDC token to impersonate this workflow.",
+          "status": "mitigated",
+          "mitigation": "Federated Credential subject restricted to the exact repository and branch, including GitHub's immutable owner/repo IDs (Phase 5, Lesson 6)."
+        },
+        {
+          "stride": "Elevation of Privilege",
+          "description": "If the deploy runner is compromised (e.g. via PPE), the attacker inherits whatever Azure permissions the Service Principal holds.",
+          "status": "gap",
+          "notes": "Scoped correctly to the project's Resource Group, but the built-in Contributor role is broader than strictly required (tracked in README Next Steps)."
+        }
+      ]
+    },
+    {
+      "id": "TB3",
+      "name": "GitHub Actions Runner (CI) <-> External Pull Request content",
+      "crosses_flows": [2],
+      "threats": [
+        {
+          "stride": "Tampering",
+          "description": "Direct Poisoned Pipeline Execution (D-PPE): a malicious PR editing ci.yml itself to run attacker-controlled commands.",
+          "status": "mitigated",
+          "mitigation": "Workflow uses pull_request (not pull_request_target); first-time contributor approval required before fork PR workflows run (Phase 4)."
+        },
+        {
+          "stride": "Information Disclosure",
+          "description": "Secrets/variables being exposed to a forked PR's workflow run.",
+          "status": "mitigated",
+          "mitigation": "pull_request event does not expose secrets to forks by default; deploy job additionally never runs on pull_request events at all."
+        },
+        {
+          "stride": "Denial of Service",
+          "description": "A malicious PR consuming excessive runner time/resources (e.g. an infinite loop in a test script).",
+          "status": "gap",
+          "notes": "No explicit job-level timeout configured."
+        }
+      ]
+    },
+    {
+      "id": "TB4",
+      "name": "Azure Container App -> Public User (internet)",
+      "crosses_flows": [8],
+      "threats": [
+        {
+          "stride": "Information Disclosure",
+          "description": "Response headers reveal backend technology stack.",
+          "status": "gap",
+          "notes": "Server header now shows 'gunicorn' (improved from the original Werkzeug development-server banner in Phase 0/5), but still discloses stack information unnecessarily."
+        },
+        {
+          "stride": "Denial of Service",
+          "description": "Excessive public traffic exhausting application resources.",
+          "status": "partially_mitigated",
+          "mitigation": "Container Apps Environment autoscaling (maxReplicas: 10) provides some resilience; no application-level rate limiting is configured."
+        },
+        {
+          "stride": "Tampering",
+          "description": "Interception or modification of traffic in transit.",
+          "status": "mitigated",
+          "mitigation": "TLS terminated automatically by the Container Apps platform ingress."
+        }
+      ]
+    }
+  ]
+}
