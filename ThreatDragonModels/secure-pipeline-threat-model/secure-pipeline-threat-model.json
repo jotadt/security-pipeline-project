@@ -22,7 +22,7 @@
           {
             "position": {
               "x": 520,
-              "y": 50
+              "y": 70
             },
             "size": {
               "width": 112.5,
@@ -138,8 +138,8 @@
           },
           {
             "position": {
-              "x": 633,
-              "y": 50
+              "x": 632.5,
+              "y": 70
             },
             "size": {
               "width": 112.5,
@@ -161,6 +161,195 @@
             }
           },
           {
+            "position": {
+              "x": 580,
+              "y": 150
+            },
+            "size": {
+              "width": 112.5,
+              "height": 60
+            },
+            "attrs": {
+              "text": {
+                "text": "(1) git push / PR"
+              }
+            },
+            "visible": true,
+            "shape": "td-text-block",
+            "id": "7a6dbe4e-048b-48ea-9f90-955e2d66403e",
+            "zIndex": 11,
+            "data": {
+              "type": "tm.Text",
+              "name": "(1) git push / PR",
+              "hasOpenThreats": false
+            }
+          },
+          {
+            "position": {
+              "x": 506.25,
+              "y": 232
+            },
+            "size": {
+              "width": 140,
+              "height": 60
+            },
+            "attrs": {
+              "text": {
+                "text": "GitHub Repository\n(código + ci.yml) "
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "ports": {
+              "groups": {
+                "top": {
+                  "position": "top",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "right": {
+                  "position": "right",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "bottom": {
+                  "position": "bottom",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "left": {
+                  "position": "left",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                }
+              },
+              "items": [
+                {
+                  "group": "top",
+                  "id": "63603c97-1e49-401c-abe0-059112edd803"
+                },
+                {
+                  "group": "right",
+                  "id": "eef8c80b-a0c1-43ef-bf47-89ca4bcdc4db"
+                },
+                {
+                  "group": "bottom",
+                  "id": "be1bbc41-2636-4bd2-9777-095bf0eab011"
+                },
+                {
+                  "group": "left",
+                  "id": "37902ed1-d672-476c-b457-ad6d940da0ab"
+                }
+              ]
+            },
+            "id": "91df201d-5d42-4f5d-9dfc-0ebca62c3ac5",
+            "data": {
+              "type": "tm.Actor",
+              "name": "GitHub Repository\n(código + ci.yml) ",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "providesAuthentication": false,
+              "threats": []
+            },
+            "zIndex": 12
+          },
+          {
+            "position": {
+              "x": 632.5,
+              "y": 232
+            },
+            "size": {
+              "width": 112.5,
+              "height": 60
+            },
+            "attrs": {
+              "text": {
+                "text": "(Data Store)"
+              }
+            },
+            "visible": true,
+            "shape": "td-text-block",
+            "id": "e7fb257e-95b2-43d6-82bf-193301e7e419",
+            "data": {
+              "type": "tm.Text",
+              "name": "(Data Store)",
+              "hasOpenThreats": false
+            },
+            "zIndex": 13
+          },
+          {
+            "position": {
+              "x": 600,
+              "y": 310
+            },
+            "size": {
+              "width": 112.5,
+              "height": 60
+            },
+            "attrs": {
+              "text": {
+                "text": "(2) dispara workflow"
+              }
+            },
+            "visible": true,
+            "shape": "td-text-block",
+            "id": "2b3e075b-e8f0-4d03-b652-f9ab838208bd",
+            "data": {
+              "type": "tm.Text",
+              "name": "(2) dispara workflow",
+              "hasOpenThreats": false
+            },
+            "zIndex": 14
+          },
+          {
             "shape": "flow",
             "attrs": {
               "line": {
@@ -176,11 +365,10 @@
             },
             "width": 200,
             "height": 100,
-            "zIndex": 10,
             "connector": "smooth",
             "data": {
               "type": "tm.Flow",
-              "name": "Data Flow",
+              "name": "",
               "description": "",
               "outOfScope": false,
               "isTrustBoundary": false,
@@ -194,227 +382,410 @@
               "trustBoundaryIds": []
             },
             "labels": [
-              "Data Flow"
+              ""
             ],
-            "id": "eaa376c8-800b-444e-8ee1-f2c10dda28d3",
+            "id": "a4259a05-4341-40b8-9669-95c6c33ad457",
             "source": {
-              "x": 570,
-              "y": 130
+              "x": 562,
+              "y": 302
             },
             "target": {
-              "x": 570,
-              "y": 210
+              "x": 592,
+              "y": 382
+            },
+            "vertices": [],
+            "zIndex": 15
+          },
+          {
+            "position": {
+              "x": 471.25,
+              "y": 393.99999999999994
+            },
+            "size": {
+              "width": 210,
+              "height": 60
+            },
+            "attrs": {
+              "text": {
+                "text": "GitHub Actions Runner\njobs: build-and-test, sast, sca "
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "ports": {
+              "groups": {
+                "top": {
+                  "position": "top",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "right": {
+                  "position": "right",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "bottom": {
+                  "position": "bottom",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "left": {
+                  "position": "left",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                }
+              },
+              "items": [
+                {
+                  "group": "top",
+                  "id": "63603c97-1e49-401c-abe0-059112edd803"
+                },
+                {
+                  "group": "right",
+                  "id": "eef8c80b-a0c1-43ef-bf47-89ca4bcdc4db"
+                },
+                {
+                  "group": "bottom",
+                  "id": "be1bbc41-2636-4bd2-9777-095bf0eab011"
+                },
+                {
+                  "group": "left",
+                  "id": "37902ed1-d672-476c-b457-ad6d940da0ab"
+                }
+              ]
+            },
+            "id": "e3a0a4b3-f8dc-40e6-8790-5cefc98c7e7c",
+            "data": {
+              "type": "tm.Actor",
+              "name": "GitHub Actions Runner\njobs: build-and-test, sast, sca ",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "providesAuthentication": false,
+              "threats": []
+            },
+            "zIndex": 16
+          },
+          {
+            "position": {
+              "x": 662.5,
+              "y": 393.99999999999994
+            },
+            "size": {
+              "width": 112.5,
+              "height": 60
+            },
+            "attrs": {
+              "text": {
+                "text": "(Process)"
+              }
+            },
+            "visible": true,
+            "shape": "td-text-block",
+            "id": "a76896a2-6368-48b9-99a0-0b5758ca199a",
+            "data": {
+              "type": "tm.Text",
+              "name": "(Process)",
+              "hasOpenThreats": false
+            },
+            "zIndex": 17
+          },
+          {
+            "position": {
+              "x": 646.25,
+              "y": 472
+            },
+            "size": {
+              "width": 112.5,
+              "height": 60
+            },
+            "attrs": {
+              "text": {
+                "text": "(3) se tudo passar + push a main"
+              }
+            },
+            "visible": true,
+            "shape": "td-text-block",
+            "id": "ffaa6728-d0bc-4f2a-ac07-26eea0f0b3aa",
+            "data": {
+              "type": "tm.Text",
+              "name": "(3) se tudo passar + push a main",
+              "hasOpenThreats": false
+            },
+            "zIndex": 18
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "targetMarker": {
+                  "name": "block"
+                },
+                "sourceMarker": {
+                  "name": ""
+                },
+                "strokeDasharray": null
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "",
+              "description": "",
+              "outOfScope": false,
+              "isTrustBoundary": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "isBidirectional": false,
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "protocol": "",
+              "threats": [],
+              "trustBoundaryIds": []
+            },
+            "labels": [
+              ""
+            ],
+            "id": "9d981868-703c-4a95-ad9c-021ea949b72b",
+            "source": {
+              "x": 564,
+              "y": 464
+            },
+            "target": {
+              "x": 594,
+              "y": 544
+            },
+            "vertices": [],
+            "zIndex": 19
+          },
+          {
+            "position": {
+              "x": 471.25,
+              "y": 556
+            },
+            "size": {
+              "width": 210,
+              "height": 60
+            },
+            "attrs": {
+              "text": {
+                "text": "GitHub Actions Runner (deploy)"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": null
+              }
+            },
+            "visible": true,
+            "shape": "actor",
+            "ports": {
+              "groups": {
+                "top": {
+                  "position": "top",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "right": {
+                  "position": "right",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "bottom": {
+                  "position": "bottom",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                },
+                "left": {
+                  "position": "left",
+                  "attrs": {
+                    "circle": {
+                      "r": 4,
+                      "magnet": true,
+                      "stroke": "#5F95FF",
+                      "strokeWidth": 1,
+                      "fill": "#fff",
+                      "style": {
+                        "visibility": "hidden"
+                      }
+                    }
+                  }
+                }
+              },
+              "items": [
+                {
+                  "group": "top",
+                  "id": "63603c97-1e49-401c-abe0-059112edd803"
+                },
+                {
+                  "group": "right",
+                  "id": "eef8c80b-a0c1-43ef-bf47-89ca4bcdc4db"
+                },
+                {
+                  "group": "bottom",
+                  "id": "be1bbc41-2636-4bd2-9777-095bf0eab011"
+                },
+                {
+                  "group": "left",
+                  "id": "37902ed1-d672-476c-b457-ad6d940da0ab"
+                }
+              ]
+            },
+            "id": "8f693808-57a7-4337-846e-1a66ad8eb1bd",
+            "data": {
+              "type": "tm.Actor",
+              "name": "GitHub Actions Runner (deploy)",
+              "description": "",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "hasOpenThreats": false,
+              "providesAuthentication": false,
+              "threats": []
+            },
+            "zIndex": 20
+          },
+          {
+            "position": {
+              "x": 662.5,
+              "y": 556
+            },
+            "size": {
+              "width": 112.5,
+              "height": 60
+            },
+            "attrs": {
+              "text": {
+                "text": "(Process)"
+              }
+            },
+            "visible": true,
+            "shape": "td-text-block",
+            "id": "929a7f0c-c538-42d1-8ba8-ff362bf08349",
+            "data": {
+              "type": "tm.Text",
+              "name": "(Process)",
+              "hasOpenThreats": false
+            },
+            "zIndex": 21
+          },
+          {
+            "shape": "trust-boundary-curve",
+            "width": 200,
+            "height": 100,
+            "zIndex": 22,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Boundary",
+              "name": "Trust Boundary",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false,
+              "crossingFlows": [],
+              "containedElements": []
+            },
+            "labels": [
+              "Trust Boundary"
+            ],
+            "id": "29bee8c5-8afc-493f-8350-626f62874f57",
+            "source": {
+              "x": 460,
+              "y": 150
+            },
+            "target": {
+              "x": 560,
+              "y": 250
             },
             "vertices": [
               {
-                "x": 570,
-                "y": 160
+                "x": 540,
+                "y": 150
               },
               {
-                "x": 570,
-                "y": 180
+                "x": 540,
+                "y": 170
               }
-            ],
-            "tools": {
-              "items": [
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead",
-                "boundary",
-                "button-remove",
-                "vertices",
-                "source-arrowhead",
-                "target-arrowhead"
-              ],
-              "name": null
-            }
+            ]
           }
         ]
       }
