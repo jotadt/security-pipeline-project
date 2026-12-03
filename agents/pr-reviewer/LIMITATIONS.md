@@ -27,3 +27,17 @@ pipeline pertence exclusivamente aos jobs deterministicos (sast, sca) e a
 revisao humana. Um falso negativo ou uma tentativa de manipulacao bem
 sucedida contra este agente tem, no maximo, o impacto de um comentario
 incorreto, nunca o impacto de um bypass de seguranca real.
+
+## Sobre o exit code do job
+
+Quando severidade_maxima e "alta" ou "critica", o job ai-review termina com
+exit code 1 (check vermelho, visivel na lista do PR). Isto e uma decisao
+deliberada de tornar o achado dificil de ignorar, nao de dar ao agente
+autoridade de bloqueio: o job ai-review NUNCA e adicionado como required
+status check na branch protection, por isso um merge continua
+tecnicamente possivel mesmo com o check vermelho.
+
+Trade-off aceite conscientemente: um LLM nao e deterministico como o
+SAST/SCA, logo o mesmo diff pode, em teoria, produzir avaliacoes de
+severidade ligeiramente diferentes em execucoes distintas. Por isso este
+sinal nunca se torna uma autoridade de bloqueio obrigatoria.
