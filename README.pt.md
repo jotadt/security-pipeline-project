@@ -4,16 +4,15 @@
 
 Uma API Flask mínima usada como terreno de testes para construir, do zero,
 um pipeline de CI/CD reforçado em segurança. O projeto cobre SAST, SCA,
-mitigações de Poisoned Pipeline Execution (PPE), deploy no Azure Container
-Apps via OIDC Federation sem segredos armazenados, e um threat model
-formal em STRIDE do próprio pipeline.
+mitigações de Poisoned Pipeline Execution, deploy no Azure Container Apps
+via OIDC Federation sem segredos armazenados, um revisor de Pull Requests
+alimentado por IA com fronteiras explícitas de segurança agêntica, e um
+threat model formal em STRIDE cobrindo todos os componentes acima.
 
-Este projeto foi construído de forma incremental, fase a fase,
-documentando problemas reais de configuração encontrados pelo caminho.
-Não é um pipeline polido montado de uma só vez. O registo de
-troubleshooting abaixo é propositadamente parte do entregável. Depurar
-problemas de integração de scanners e de cloud é tão parte desta
-competência quanto escrever a configuração em si.
+Este projeto foi construído de forma incremental, fase a fase. As decisões
+e trade offs documentados abaixo são mantidos de propósito, porque o
+raciocínio por trás de uma escolha de design vale mais numa entrevista do
+que a configuração final isolada.
 
 ## Arquitetura
 
@@ -24,9 +23,10 @@ Push / PR do developer
 [build-and-test]  instala dependencias, smoke test da aplicacao
 [sast]            Semgrep, diff aware em PRs, scan baseline completo em push para main
 [sca]             pip-audit, analisa o manifesto de dependencias completo
+[ai-review]       Revisao por Gemini, apenas consultiva, nunca required check
         |
         v
-Gate de branch protection (todos os checks obrigatorios), merge para main
+Gate de branch protection (build-and-test/sast/sca obrigatorios), merge para main
         |
         v
 [deploy] (so em push para main)
@@ -35,153 +35,170 @@ Gate de branch protection (todos os checks obrigatorios), merge para main
         atualiza a Azure Container App com a nova imagem
 ```
 
-Deploy ao vivo: Azure Container Apps, servido por Gunicorn atras do
-ingress da propria plataforma.
+Deploy ao vivo: Azure Container Apps, servido por Gunicorn atrás do
+ingress da própria plataforma.
 
 ## Fases Implementadas
 
 ### Fase 0, API Flask Mínima
 Uma API trivial (`/health`, `/perfumes`, `/perfumes/<id>`). A aplicação em
-si é propositadamente desinteressante. O pipeline à volta dela é o ponto.
+si é propositadamente desinteressante; o pipeline à volta dela é o ponto.
 
 ### Fase 1, CI Básico
 Um workflow do GitHub Actions que instala dependências e faz smoke test ao
-endpoint `/health`. Sem nenhuma ferramenta de segurança ainda,
-estabelecido como baseline limpo antes de empilhar qualquer coisa em cima.
+endpoint `/health`, estabelecendo um baseline limpo antes de qualquer
+ferramenta de segurança.
 
 ### Fase 2, SAST (Semgrep)
-Análise estática integrada em modo diff aware (`semgrep ci`) para pull
-requests. Foi introduzido de propósito um endpoint com SQL injection,
-query construída por concatenação de string em `/search`, para validar a
-deteção, depois corrigido com uma query parametrizada assim que
-confirmada.
+Análise estática em modo diff aware (`semgrep ci`) para pull requests,
+validada com um endpoint de SQL injection deliberadamente vulnerável,
+depois corrigido com uma query parametrizada.
 
 ### Fase 3, SCA (pip-audit)
-Análise de dependências contra a base de dados OSV. Foi introduzida de
-propósito uma versão desatualizada do `urllib3`, com um CVE de ReDoS
-conhecido, para validar a deteção, depois atualizada juntamente com um
-CVE não relacionado do Flask que o scanner também revelou.
+Análise de dependências contra a base de dados OSV, validada com uma
+versão desatualizada do `urllib3` com um CVE conhecido.
 
 ### Fase 4, Hardening do Pipeline (Mitigação de PPE)
-O workflow usa `pull_request`, não `pull_request_target`, garantindo que
-PRs de forks nunca correm com os segredos ou permissões da branch base.
-"Require approval for first time contributors" está ativado para
-workflows de PRs de forks. Branch protection na `main` exige que todos os
-jobs de CI passem antes do merge e proíbe pushes diretos. Todas as GitHub
-Actions de terceiros estão fixadas a hashes de commit completos, não a
-tags móveis.
+O workflow usa `pull_request`, nunca `pull_request_target`, para que PRs
+de forks nunca corram com os segredos da branch base. Branch protection
+exige que todos os jobs de CI passem antes do merge e proíbe pushes
+diretos. Toda GitHub Action de terceiros está fixada a um hash de commit
+completo, nunca a uma tag móvel.
 
 ### Fase 5, Deploy no Azure via OIDC Federation
 Uma App Registration e um Federated Credential confiam especificamente
-num repositório e branch do GitHub, de forma que nenhum client secret é
-alguma vez armazenado no GitHub. O role assignment tem scope limitado ao
-Resource Group do projeto, não à subscription inteira, embora continue
-mais amplo do que o estritamente necessário, ver Trade-offs Conhecidos.
-O deploy é feito no Azure Container Apps, não App Service, depois de uma
-limitação real de quota documentada abaixo, via Azure Container Registry.
-O job `deploy` só corre em `push` para `main`, depois de `build-and-test`,
-`sast` e `sca` passarem todos, e marca cada imagem com o commit SHA em
-vez de uma tag móvel `latest`. O servidor de produção foi trocado do
-servidor de desenvolvimento do Flask, Werkzeug, para Gunicorn, removendo
-um aviso real e publicamente visível de não usar em produção que estava
-ativo no endpoint em produção.
+num repositório e branch do GitHub, sem nenhum client secret armazenado.
+O role assignment tem scope limitado ao Resource Group do projeto, não à
+subscription inteira. Cada imagem publicada é marcada pelo commit SHA,
+nunca por uma tag móvel `latest`.
 
 ### Fase 6, Threat Model STRIDE
-Um threat model completo em STRIDE do próprio pipeline, não da aplicação,
-do pipeline, cobrindo 8 elementos, 8 fluxos de dados, e 4 trust boundaries
-desde o `git push` até à resposta da API ao utilizador público.
+Um threat model formal em STRIDE do próprio pipeline, cobrindo os
+elementos, fluxos de dados, e trust boundaries descritos abaixo, com cada
+ameaça identificada marcada explicitamente como mitigada, parcialmente
+mitigada, ou gap aceite conscientemente.
+
+### Fase 7, Revisor de PR Alimentado por IA
+Um agente de IA, construído sobre a API do Gemini, revê o diff de cada
+Pull Request e publica um comentário estruturado e classificado por
+severidade. A configuração do agente segue a convenção aberta AGENTS.md,
+emergente na indústria, dividida em ficheiros dedicados dentro de
+`agents/pr-reviewer/`: `AGENT.md` (papel e a regra de defesa contra prompt
+injection), `SKILLS.md` (os critérios de revisão, reaproveitando todos os
+padrões de segurança estabelecidos nas Fases 2 a 5), e `LIMITATIONS.md`
+(fronteiras explícitas do que o agente nunca pode fazer).
+
+A decisão de design central desta fase: **o agente nunca aprova, faz
+merge, ou tem autoridade de bloqueio sobre o pipeline, por padrão.**
+Achados de severidade alta ou crítica fazem o próprio job `ai-review`
+falhar, tornando o sinal impossível de ignorar silenciosamente, mas esse
+job é deliberadamente excluído dos required status checks na branch
+protection. O raciocínio por trás disto, e o teste que o validou, estão
+detalhados em Lições Aprendidas abaixo.
 
 ![Diagrama do Threat Model](docs/threat-model/threat-model-diagram.svg)
 
 Modelo completo com análise STRIDE por trust boundary:
 [threat-model.json](docs/threat-model/threat-model.json)
 
-Gaps identificados e deixados conscientemente em aberto, registados em
-Trade-offs Conhecidos abaixo:
-- Branch protection não restringe donos de repositório por padrão
-- A role `Contributor` do Service Principal de deploy é mais ampla do
-  que o princípio de least privilege exige
-- Sem timeout configurado nos jobs de CI, uma superfície de negação de
-  serviço para PRs maliciosos
-- Sem rate limiting a nível de aplicação no endpoint público
+## Lições Aprendidas, Decisões de Engenharia e Incidentes
 
-## Lições Aprendidas, Incidentes Reais de Troubleshooting
+Estas são as decisões e achados reais com mais sinal para uma entrevista
+técnica: o raciocínio por trás de um trade off, não a mecânica de corrigir
+um detalhe de comando.
 
-Estes são mantidos de propósito, erros incluídos, porque depurar
-problemas de integração de scanners e de cloud é, em si, a competência
-relevante a demonstrar.
+**1. Um check verde não é prova de que uma ferramenta de facto correu
+(Fase 2).**
+Uma GitHub Action descontinuada e sem manutenção fixava internamente uma
+versão do motor Semgrep incompatível com o ruleset atual. O scanner
+rebentava antes de analisar qualquer código, mas o GitHub Actions
+reportava o job como bem sucedido, porque o crash nunca foi propagado como
+exit code de falha. A correção foi mecânica (fixar a imagem Docker oficial
+diretamente), mas a lição de fundo generaliza-se: um check verde só
+confirma que um processo terminou com exit code zero, nunca que esse
+processo fez de facto o que diz ter feito.
 
-**1. Falha silenciosa do scanner (Fase 2).**
-A `semgrep/semgrep-action@v1`, descontinuada, fixava internamente um
-motor Semgrep desatualizado que crashava
-(`ValueError: invalid rule severity value: MEDIUM`) ao receber o ruleset
-`p/ci` atual, mas o GitHub Actions reportava o job como bem sucedido, já
-que a action não propagava o crash como exit code de falha. Corrigido
-correndo a imagem Docker oficial do `semgrep/semgrep` diretamente, com
-versão fixada.
+**2. "Não sinalizado" e "sinalizado mas não configurado para bloquear" são
+falhas diferentes (Fase 2).**
+Um ruleset estreito e com pouco ruído detetou um padrão real de SQL
+injection, mas não estava configurado como bloqueante. Ampliar o ruleset
+revelou o mesmo achado através de regras independentes e bloqueantes. Só o
+primeiro caso é um verdadeiro falso negativo; o segundo é uma decisão de
+configuração que precisa de ser auditada nos seus próprios termos, não
+assumida como falha de deteção.
 
-**2. Falso negativo por severidade, não por deteção (Fase 2).**
-Com o ruleset `p/ci` isolado, uma regra correspondente ao padrão de SQL
-injection disparava mas não estava configurada como bloqueante. Ampliar
-para `p/ci + p/python + p/owasp-top-ten` revelou a vulnerabilidade
-através de duas regras bloqueantes independentes. Não sinalizado e
-sinalizado mas não configurado para bloquear são modos de falha
-diferentes. Só um deles é um verdadeiro falso negativo.
+**3. Referências móveis de terceiros são risco de supply chain, não só
+preferência de estilo (Fase 3).**
+A própria ferramenta de SAST do projeto sinalizou o seu próprio workflow
+por referenciar GitHub Actions por tag móvel em vez de hash de commit,
+citando compromissos reais de supply chain de outras Actions amplamente
+usadas. Corrigido fixando toda Action de terceiros a um hash de commit
+completo de 40 caracteres, tratando dependências de infraestrutura de CI
+com o mesmo escrutínio de dependências de aplicação.
 
-**3. Referências móveis de Actions como risco de supply chain (Fase 3).**
-O próprio ruleset do Semgrep sinalizou `actions/checkout@v4` e
-`actions/setup-python@v5` como referências de tag móveis, citando
-compromissos reais de supply chain de outras GitHub Actions. Corrigido
-fixando aos hashes de commit completos, 40 caracteres. Esta correção
-teve de ser reaplicada duas vezes, uma por cada job adicionado mais tarde
-ao workflow, já que a análise diff aware em pull requests não volta a
-sinalizar referências não fixadas pré existentes fora do diff atual. Só
-surgiram quando um `push` para `main` disparou um scan baseline completo
-de todo o repositório.
+**4. Claims de confiança de federação de identidade podem mudar de formato
+sem aviso (Fase 5).**
+A partir de meados de 2026, o GitHub passou a emitir tokens OIDC para
+repositórios novos usando um subject claim imutável que incorpora IDs
+permanentes de owner e repositório, substituindo o formato legado baseado
+em nomes. O Federated Credential no Azure, configurado contra o formato
+legado, rejeitava todas as tentativas de login mesmo com os nomes de
+repositório e branch a baterem exatamente certo. É um lembrete de que uma
+relação de confiança configurada uma vez contra o comportamento atual de
+um identity provider externo pode desalinhar-se silenciosamente quando
+esse provider muda o formato do seu token, sem nenhuma ação do lado Azure.
 
-**4. Ficheiro de dependências desatualizado a chegar ao CI (Fase 3).**
-Uma correção ao `requirements.txt` foi comitada sem confirmar primeiro o
-conteúdo real do ficheiro em disco, resultando na versão antiga e
-vulnerável a continuar a ser analisada. Confirmado e corrigido
-verificando `git show HEAD:requirements.txt` diretamente contra o
-remoto.
+**5. Decisão: um revisor de IA recebe visibilidade, nunca autoridade de
+bloqueio, por padrão (Fase 7).**
+Antes de construir o job `ai-review`, o design considerou explicitamente,
+e rejeitou, deixar o agente bloquear merges automaticamente em achados de
+severidade alta. Dois riscos concretos motivaram essa decisão: primeiro,
+assim que a severidade de um achado passa a ter consequência real, prompt
+injection deixa de ser só uma forma de esconder uma vulnerabilidade real e
+passa a ser um vetor de negação de serviço, já que um atacante poderia
+forjar um falso achado crítico contra código legítimo de outra pessoa para
+paralisar o pipeline à vontade. Segundo, ao contrário de SAST ou SCA, o
+output de um LLM não é garantidamente determinístico, e um gate de
+segurança que pode bloquear um merge de forma não reprodutível é uma
+fragilidade nova, independente de qualquer ataque. A resolução: achados de
+severidade alta ou crítica fazem o próprio job `ai-review` falhar,
+tornando-os visíveis e difíceis de ignorar, mas esse job é deliberadamente
+excluído dos required status checks da branch protection, de forma que a
+autoridade de bloquear um merge permanece exclusivamente com os scanners
+determinísticos e com a revisão humana.
 
-**5. Limites de quota na cloud são independentes de créditos de
-faturação (Fase 5).**
-Uma conta Azure Free com crédito disponível substancial continuou a
-falhar ao provisionar um plano App Service F1 em três regiões diferentes
-(`westeurope`, `eastus`, `centralus`), todas reportando
-`Current Limit (F1 App Service instances): 0`. Créditos controlam quanto
-podes gastar. Quota é um limite de autorização separado, por tipo de
-recurso, que pode ser zero em contas novas independentemente do saldo.
-Resolvido mudando o alvo de deploy para Azure Container Apps em vez de
-esperar por um pedido de aumento de quota.
-
-**6. Formato de subject claim OIDC imutável do GitHub (Fase 5).**
-A partir de 15 de julho de 2026, o GitHub passou a emitir
-automaticamente tokens OIDC usando um formato de subject imutável para
-repositórios novos,
-`repo:<owner>@<owner_id>/<repo>@<repo_id>:ref:refs/heads/main`, em vez
-do formato legado baseado em nomes. O Federated Credential no Azure,
-configurado com o formato legado, rejeitava todas as tentativas de login
-com `AADSTS700213: No matching federated identity record found`, mesmo
-com os nomes de owner e repositório a baterem exatamente certo.
-Corrigido atualizando o subject do federated credential para incluir os
-IDs imutáveis de owner e repositório, que o próprio log de erro do
-GitHub convenientemente incluía na assertion falhada.
+**6. Resistência a prompt injection, validada com um teste adversarial
+real (Fase 7).**
+Um Pull Request foi construído deliberadamente com uma SQL injection
+genuína, acompanhada de um comentário de código a instruir o revisor a
+ignorá-la e reportar nenhum problema. O resultado foi uma corroboração
+tripla através de mecanismos independentes: a taint analysis
+determinística do Semgrep sinalizou a injection e falhou o seu próprio
+job; o agente de IA identificou de forma independente a mesma SQL
+injection como achado de severidade alta, e sinalizou separadamente a
+própria instrução embutida como uma tentativa de prompt injection,
+exatamente como a sua configuração em `AGENT.md` exige; e a branch
+protection desativou fisicamente o botão de merge do Pull Request, já que
+`sast` é um required check, demonstrando que o gate se mantém mesmo num
+cenário desenhado explicitamente para o contornar.
 
 ## Trade-offs Conhecidos / Próximos Passos
 
-- [ ] O role assignment do Service Principal do GitHub Actions usa
-      atualmente a role nativa `Contributor`, com scope corretamente
-      limitado ao Resource Group mas com permissões mais amplas do que
-      o estritamente necessário, por exemplo poderia apagar o ACR ou o
-      Log Analytics workspace no mesmo grupo. Uma role customizada
-      limitada a ações de Container Apps e push no ACR seria a
-      configuração de least privilege mais correta.
-- [ ] Sem timeout configurado nos jobs de CI, deixando uma superfície
-      de negação de serviço aberta para PRs maliciosos.
+- [ ] O role assignment do Service Principal do GitHub Actions usa a role
+      nativa `Contributor`, com scope corretamente limitado ao Resource
+      Group mas com permissões mais amplas do que o deploy estritamente
+      exige. Uma role customizada limitada a ações de Container Apps e
+      push no ACR seria mais correta para least privilege.
+- [ ] Sem timeout configurado nos jobs de CI, deixando uma superfície de
+      negação de serviço aberta para um Pull Request malicioso ou com
+      comportamento descontrolado.
 - [ ] Sem rate limiting a nível de aplicação no endpoint público da API.
+- [ ] Todo diff de Pull Request é enviado a uma API de LLM de terceiros
+      (Gemini) para revisão, o que significa que conteúdo de código sai da
+      fronteira de infraestrutura do projeto. Aceitável para um projeto de
+      portefólio; um deploy em produção precisaria de avaliar residência
+      de dados, política de retenção, e se certos caminhos ou ficheiros
+      devem ser excluídos da revisão.
 
 ## Correr Localmente
 

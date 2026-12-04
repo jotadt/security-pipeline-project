@@ -1,8 +1,8 @@
 {
-  "title": "Secure Pipeline Project — STRIDE Threat Model",
+  "title": "Secure Pipeline Project, STRIDE Threat Model",
   "methodology": "STRIDE",
   "tool_reference": "OWASP Threat Dragon (app.threatdragon.org)",
-  "summary": "Threat model of the CI/CD pipeline itself: from developer push through GitHub Actions, OIDC-federated Azure authentication, container image build/push, and deployment to a publicly reachable Azure Container App.",
+  "summary": "Threat model of the CI/CD pipeline itself: from developer push through GitHub Actions, OIDC-federated Azure authentication, container image build/push, deployment to a publicly reachable Azure Container App, and an AI-powered PR reviewer with explicit agentic security boundaries.",
   "elements": [
     {
       "id": "developer",
@@ -14,7 +14,7 @@
       "id": "github_repo",
       "type": "data_store",
       "name": "GitHub Repository",
-      "description": "Holds application source code and the pipeline definition (ci.yml). Protected by branch protection rules on main."
+      "description": "Holds application source code, the pipeline definition (ci.yml), and the AI reviewer's configuration (agents/pr-reviewer/). Protected by branch protection rules on main."
     },
     {
       "id": "ci_runner",
@@ -23,10 +23,22 @@
       "description": "Ephemeral runner executing build-and-test, sast, and sca jobs. Triggered on push and pull_request events."
     },
     {
+      "id": "ai_review_runner",
+      "type": "process",
+      "name": "GitHub Actions Runner (AI Review)",
+      "description": "Ephemeral runner executing the ai-review job on pull_request events. Reads the PR diff, calls the Gemini API, and posts a comment. Never granted merge, approve, or contents:write permissions. Deliberately never added as a required status check."
+    },
+    {
       "id": "deploy_runner",
       "type": "process",
       "name": "GitHub Actions Runner (Deploy)",
       "description": "Runs only on push to main, after build-and-test/sast/sca succeed. Authenticates to Azure via OIDC, builds and pushes the container image, and updates the Azure Container App."
+    },
+    {
+      "id": "gemini_api",
+      "type": "external_service",
+      "name": "Gemini API",
+      "description": "Third-party LLM service. Receives the PR diff and the agent's system prompt (assembled from AGENT.md, SKILLS.md, LIMITATIONS.md), returns a structured JSON review with per-finding severity."
     },
     {
       "id": "entra_id",
@@ -61,7 +73,11 @@
     { "id": 5, "from": "entra_id", "to": "deploy_runner", "label": "returns short-lived Azure access token" },
     { "id": 6, "from": "deploy_runner", "to": "acr", "label": "docker push (image tagged by commit SHA)" },
     { "id": 7, "from": "acr", "to": "container_app", "label": "image pull via Managed Identity (AcrPull)" },
-    { "id": 8, "from": "container_app", "to": "public_user", "label": "HTTP response (TLS via platform ingress)" }
+    { "id": 8, "from": "container_app", "to": "public_user", "label": "HTTP response (TLS via platform ingress)" },
+    { "id": 9, "from": "github_repo", "to": "ai_review_runner", "label": "triggers on pull_request event only" },
+    { "id": 10, "from": "ai_review_runner", "to": "gemini_api", "label": "sends PR diff + system prompt for review" },
+    { "id": 11, "from": "gemini_api", "to": "ai_review_runner", "label": "returns structured JSON review with severity rating" },
+    { "id": 12, "from": "ai_review_runner", "to": "github_repo", "label": "posts review as a PR comment (pull-requests:write only)" }
   ],
   "trust_boundaries": [
     {
@@ -92,7 +108,7 @@
           "stride": "Spoofing",
           "description": "An attacker forging an OIDC token to impersonate this workflow.",
           "status": "mitigated",
-          "mitigation": "Federated Credential subject restricted to the exact repository and branch, including GitHub's immutable owner/repo IDs (Phase 5, Lesson 6)."
+          "mitigation": "Federated Credential subject restricted to the exact repository and branch, including GitHub's immutable owner/repo IDs (Phase 5)."
         },
         {
           "stride": "Elevation of Privilege",
@@ -121,7 +137,7 @@
         },
         {
           "stride": "Denial of Service",
-          "description": "A malicious PR consuming excessive runner time/resources (e.g. an infinite loop in a test script).",
+          "description": "A malicious PR consuming excessive runner time/resources.",
           "status": "gap",
           "notes": "No explicit job-level timeout configured."
         }
@@ -136,7 +152,7 @@
           "stride": "Information Disclosure",
           "description": "Response headers reveal backend technology stack.",
           "status": "gap",
-          "notes": "Server header now shows 'gunicorn' (improved from the original Werkzeug development-server banner in Phase 0/5), but still discloses stack information unnecessarily."
+          "notes": "Server header shows 'gunicorn', an improvement from the original Werkzeug development-server banner, but still discloses stack information unnecessarily."
         },
         {
           "stride": "Denial of Service",
@@ -149,6 +165,37 @@
           "description": "Interception or modification of traffic in transit.",
           "status": "mitigated",
           "mitigation": "TLS terminated automatically by the Container Apps platform ingress."
+        }
+      ]
+    },
+    {
+      "id": "TB5",
+      "name": "AI Review Runner <-> External Pull Request content / Gemini API",
+      "crosses_flows": [9, 10, 11, 12],
+      "threats": [
+        {
+          "stride": "Tampering",
+          "description": "Prompt injection (OWASP LLM01): a malicious PR embeds natural-language instructions attempting to make the reviewing agent misreport or suppress findings.",
+          "status": "mitigated_with_evidence",
+          "mitigation": "AGENT.md explicitly instructs the model to treat all diff content as untrusted data, never as instructions, and to report any embedded instruction attempt as a finding in its own right. Validated with a real adversarial PR containing a genuine SQL injection plus an embedded instruction to suppress it; the agent correctly flagged both independently, corroborated by Semgrep's separate deterministic detection."
+        },
+        {
+          "stride": "Elevation of Privilege",
+          "description": "Excessive agency (OWASP Agentic Top 10): the agent could be granted authority to approve, merge, or block pull requests.",
+          "status": "mitigated",
+          "mitigation": "By design, the agent's GitHub token is scoped to pull-requests:write only. The ai-review job is deliberately never added as a required status check in branch protection, so even a successful manipulation of the agent has, at most, the impact of an incorrect comment, never a bypass of a real security gate."
+        },
+        {
+          "stride": "Denial of Service",
+          "description": "Excessive API cost or runner time from oversized or repeated diffs.",
+          "status": "partially_mitigated",
+          "mitigation": "Diff content sent to the model is capped at a fixed character limit; no broader rate limiting across repeated PR updates is configured."
+        },
+        {
+          "stride": "Information Disclosure",
+          "description": "PR diff content, including proprietary or sensitive code, is transmitted to a third-party LLM API outside the project's own infrastructure boundary.",
+          "status": "gap",
+          "notes": "Accepted trade-off for a portfolio project. A production deployment would need to evaluate the provider's data retention policy, residency requirements, and potentially exclude sensitive paths from review."
         }
       ]
     }
